@@ -1,5 +1,5 @@
-import VerbFormTraining from '../components/VerbFormTraining'
+import VerbFormPage from '../components/VerbFormPage'
 
 export default function NaiFormTraining() {
-  return <VerbFormTraining mode="nai" />
+  return <VerbFormPage mode="nai" />
 }

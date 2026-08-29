@@ -1,5 +1,5 @@
-import VerbFormTraining from '../components/VerbFormTraining'
+import VerbFormPage from '../components/VerbFormPage'
 
 export default function TaFormTraining() {
-  return <VerbFormTraining mode="ta" />
+  return <VerbFormPage mode="ta" />
 }
