@@ -1,0 +1,83 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { lessons } from '../data/curriculum'
+import {
+  completeLesson,
+  getDueCards,
+  getLearnerProgress,
+  getLessonPosition,
+  getNextLesson,
+  recordAnswer,
+  restoreProgressBackup,
+  setLessonPosition,
+  startLesson,
+} from './learningProgress'
+
+function createStorage() {
+  const values = new Map<string, string>()
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value) },
+    removeItem: (key: string) => { values.delete(key) },
+    clear: () => { values.clear() },
+  }
+}
+
+describe('local learner progress', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', createStorage())
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-01-01T10:00:00.000Z'))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('safely falls back when stored progress has malformed nested fields', () => {
+    localStorage.setItem('kotoba-learning-progress-v1', JSON.stringify({ schemaVersion: 1, cards: null, lessons: null, sessions: 'many' }))
+    expect(getLearnerProgress()).toMatchObject({ cards: {}, lessons: {}, sessions: 0, streakDays: 0, currentLessonId: null })
+  })
+
+  it('filters unknown IDs and clamps imported counters from a backup', () => {
+    const backup = JSON.stringify({
+      schemaVersion: 1,
+      cards: { 'hira-vowels-あ': { attempts: 2, correct: 7, streak: 3, dueAt: 0, lastReviewedAt: 0 }, 'foreign-card': { attempts: 9 } },
+      lessons: { 'hira-vowels': { startedAt: 10, position: 2, correct: 1, total: 2 }, 'foreign-lesson': {} },
+      sessions: 4,
+      streakDays: 2,
+    })
+    expect(restoreProgressBackup(backup)).toBe(true)
+    expect(getLearnerProgress().cards['hira-vowels-あ'].correct).toBe(2)
+    expect(getLearnerProgress().cards['foreign-card']).toBeUndefined()
+    expect(getLearnerProgress().lessons['foreign-lesson']).toBeUndefined()
+    expect(restoreProgressBackup('{not json')).toBe(false)
+  })
+
+  it('resumes an unfinished lesson at its saved card position', () => {
+    startLesson('hira-vowels', 0)
+    setLessonPosition('hira-vowels', 3)
+    expect(getNextLesson().id).toBe('hira-vowels')
+    expect(getLessonPosition('hira-vowels')).toBe(3)
+  })
+
+  it('advances to the next lesson only after completion', () => {
+    completeLesson('hira-vowels', 4, 5)
+    expect(getLearnerProgress().sessions).toBe(1)
+    expect(getNextLesson().id).toBe(lessons[1].id)
+  })
+
+  it('returns a missed card soon and a recalled card after one day', () => {
+    const card = lessons[0].cards[0]
+    recordAnswer(card, false)
+    expect(getDueCards()).toHaveLength(0)
+    vi.advanceTimersByTime(10 * 60 * 1000)
+    expect(getDueCards().some((dueCard) => dueCard.id === card.id)).toBe(true)
+
+    localStorage.clear()
+    recordAnswer(card, true)
+    expect(getDueCards()).toHaveLength(0)
+    vi.advanceTimersByTime(24 * 60 * 60 * 1000)
+    expect(getDueCards().some((dueCard) => dueCard.id === card.id)).toBe(true)
+  })
+})

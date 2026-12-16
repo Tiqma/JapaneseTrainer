@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import ReturnToMenu from '../components/ReturnToMenu'
 import hiraganaData from '../data/hiragana.json'
+import { useAnswerMode } from '../hooks/useAnswerMode'
+import { isAcceptedAnswer } from '../lib/answerGrading'
 
 type HiraganaItem = {
   char: string
@@ -8,10 +10,6 @@ type HiraganaItem = {
 }
 
 const hiraganaSet: HiraganaItem[] = hiraganaData
-
-function normalize(text: string) {
-  return text.trim().toLowerCase()
-}
 
 function shuffle<T>(arr: T[]): T[] {
   const copy = [...arr]
@@ -30,14 +28,25 @@ export default function HiraganaTraining() {
   const [correctCount, setCorrectCount] = useState(0)
   const [wrongCount, setWrongCount] = useState(0)
   const [finished, setFinished] = useState(false)
+  const answerInputRef = useRef<HTMLInputElement>(null)
 
   const current = order[index]
-  const isCorrect = checked && normalize(answer) === normalize(current.romaji)
+  const { mode: answerMode, setMode: setAnswerMode } = useAnswerMode(checked)
+  const choices = useMemo(() => {
+    const alternatives = shuffle(hiraganaSet.filter((item) => item.romaji !== current.romaji)).slice(0, 3)
+    return shuffle([current, ...alternatives]).map((item) => item.romaji)
+  }, [current])
+  const aliases = current.char === 'を' ? ['o'] : current.char === 'ぢ' ? ['di', 'zi'] : []
+  const isCorrect = checked && isAcceptedAnswer(answer, current.romaji, aliases)
+
+  useEffect(() => {
+    if (answerMode === 'type' && !checked) answerInputRef.current?.focus()
+  }, [answerMode, checked, index])
 
   const handleCheck = () => {
-    if (checked) return // förhindra dubbelklick
+    if (checked || !answer.trim()) return // förhindra tomt svar och dubbelklick
     setChecked(true)
-    if (normalize(answer) === normalize(current.romaji)) {
+    if (isAcceptedAnswer(answer, current.romaji, aliases)) {
       setCorrectCount((c) => c + 1)
     } else {
       setWrongCount((c) => c + 1)
@@ -46,6 +55,8 @@ export default function HiraganaTraining() {
 
   const handleNext = () => {
     if (index + 1 >= order.length) {
+      const completed = Number(localStorage.getItem('kotoba-study-sessions') || 0)
+      localStorage.setItem('kotoba-study-sessions', String(completed + 1))
       setFinished(true)
       return
     }
@@ -99,7 +110,12 @@ export default function HiraganaTraining() {
 
       <div style={{ fontSize: '5rem', margin: '1.5rem 0' }}>{current.char}</div>
 
-      <input
+      {!checked && <div className="lesson-answer-modes" role="group" aria-label="Välj svarssätt">
+        <button aria-keyshortcuts="Alt+2" title="Tangentbordsgenväg: Alt+2" className={answerMode === 'choose' ? 'selected' : ''} onClick={() => setAnswerMode('choose')}>Välj svar <kbd>Alt+2</kbd></button>
+        <button aria-keyshortcuts="Alt+1" title="Tangentbordsgenväg: Alt+1" className={answerMode === 'type' ? 'selected' : ''} onClick={() => setAnswerMode('type')}>Skriv själv <kbd>Alt+1</kbd></button>
+      </div>}
+      {answerMode === 'choose' ? <div className="lesson-answer-options">{choices.map((choice, choiceIndex) => <button key={`${choice}-${choiceIndex}`} disabled={checked} className={`${answer === choice ? 'selected' : ''}${checked && choice === current.romaji ? ' correct' : ''}${checked && answer === choice && !isCorrect ? ' incorrect' : ''}`} onClick={() => setAnswer(choice)} aria-pressed={answer === choice}>{choice}</button>)}</div> : <input
+        ref={answerInputRef}
         type="text"
         value={answer}
         onChange={(e) => setAnswer(e.target.value)}
@@ -116,8 +132,7 @@ export default function HiraganaTraining() {
           border: checked
             ? `2px solid ${isCorrect ? 'green' : 'red'}`
             : '1px solid #ccc',
-        }}
-      />
+        }} />}
 
       {checked && !isCorrect && (
         <p style={{ color: 'red' }}>Rätt svar: {current.romaji}</p>
@@ -126,7 +141,7 @@ export default function HiraganaTraining() {
 
       <div style={{ marginTop: '1rem' }}>
         {!checked ? (
-          <button onClick={handleCheck} style={{ padding: '0.5rem 1.5rem' }}>
+            <button onClick={handleCheck} disabled={!answer.trim()} style={{ padding: '0.5rem 1.5rem' }}>
             Kolla svar
           </button>
         ) : (

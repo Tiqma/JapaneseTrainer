@@ -1,32 +1,19 @@
-# React + TypeScript + Vite
+# Kotoba — Japanese learning course
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A local-first Japanese-learning app built with React, TypeScript, Vite and React Router. The current starter course introduces kana, reading, everyday vocabulary, foundational grammar and verbs. Lessons default to typed recall, with answer choices available at any time (`Alt+2` for choices, `Alt+1` to return to typing), answer feedback, optional browser speech, and a spaced review queue.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- `npm install`
+- `npm run dev`
+- `npm run lint`
+- `npm test`
+- `npm run build`
 
-## React Compiler
+Core lessons and progress work without an account. Progress is stored in this browser profile; the dashboard offers a manual JSON backup/restore, but there is no automatic cross-device sync yet. Supabase is optional and is only needed for the older personal-word-list features.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Course design and next steps
 
-## Expanding the Oxlint configuration
+See [docs/learning-efficiency-roadmap.md](docs/learning-efficiency-roadmap.md) for the rationale behind retrieval practice and spaced review, curriculum gaps, content-quality requirements, accessibility/test priorities, research references and the staged plan for expanding beyond the starter course.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+JLPT labels in the app are approximate content signposts, not official level certifications or measures of speaking/writing ability.

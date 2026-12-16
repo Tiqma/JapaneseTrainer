@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import ReturnToMenu from './ReturnToMenu'
 import verbsData from '../data/verbs.json'
+import { useAnswerMode } from '../hooks/useAnswerMode'
+import { isAcceptedAnswer } from '../lib/answerGrading'
 
 type Verb = {
   kanji: string
@@ -33,10 +35,6 @@ const modeConfig: Record<Mode, { title: string; hint: string; kanaKey: 'te' | 't
   nai: { title: 'Öva nai-formen (negation)', hint: 'Skriv nai-formen (romaji eller kana)...', kanaKey: 'nai', romajiKey: 'naiRomaji' },
 }
 
-function normalize(text: string) {
-  return text.trim().toLowerCase()
-}
-
 function shuffle<T>(arr: T[]): T[] {
   const copy = [...arr]
   for (let i = copy.length - 1; i > 0; i--) {
@@ -55,20 +53,27 @@ export default function VerbFormTraining({ mode }: { mode: Mode }) {
   const [correctCount, setCorrectCount] = useState(0)
   const [wrongCount, setWrongCount] = useState(0)
   const [finished, setFinished] = useState(false)
+  const answerInputRef = useRef<HTMLInputElement>(null)
 
   const current = order[index]
+  const { mode: answerMode, setMode: setAnswerMode } = useAnswerMode(checked)
   const correctKana = current[config.kanaKey]
   const correctRomaji = current[config.romajiKey]
+  const choices = useMemo(() => {
+    const alternatives = shuffle(verbs.filter((verb) => verb !== current)).slice(0, 3)
+    return shuffle([current, ...alternatives]).map((verb) => verb[config.kanaKey])
+  }, [current, config.kanaKey])
 
-  const isCorrect =
-    checked &&
-    (normalize(answer) === normalize(correctRomaji) || normalize(answer) === normalize(correctKana))
+  const isCorrect = checked && (isAcceptedAnswer(answer, correctRomaji) || isAcceptedAnswer(answer, correctKana))
+
+  useEffect(() => {
+    if (answerMode === 'type' && !checked) answerInputRef.current?.focus()
+  }, [answerMode, checked, index])
 
   const handleCheck = () => {
     if (checked || !answer.trim()) return
     setChecked(true)
-    const correct =
-      normalize(answer) === normalize(correctRomaji) || normalize(answer) === normalize(correctKana)
+    const correct = isAcceptedAnswer(answer, correctRomaji) || isAcceptedAnswer(answer, correctKana)
     if (correct) {
       setCorrectCount((c) => c + 1)
     } else {
@@ -78,6 +83,8 @@ export default function VerbFormTraining({ mode }: { mode: Mode }) {
 
   const handleNext = () => {
     if (index + 1 >= order.length) {
+      const completed = Number(localStorage.getItem('kotoba-study-sessions') || 0)
+      localStorage.setItem('kotoba-study-sessions', String(completed + 1))
       setFinished(true)
       return
     }
@@ -137,7 +144,12 @@ export default function VerbFormTraining({ mode }: { mode: Mode }) {
         {groupLabels[current.group]}
       </div>
 
-      <input
+      {!checked && <div className="lesson-answer-modes" role="group" aria-label="Välj svarssätt">
+        <button aria-keyshortcuts="Alt+2" title="Tangentbordsgenväg: Alt+2" className={answerMode === 'choose' ? 'selected' : ''} onClick={() => setAnswerMode('choose')}>Välj svar <kbd>Alt+2</kbd></button>
+        <button aria-keyshortcuts="Alt+1" title="Tangentbordsgenväg: Alt+1" className={answerMode === 'type' ? 'selected' : ''} onClick={() => setAnswerMode('type')}>Skriv själv <kbd>Alt+1</kbd></button>
+      </div>}
+      {answerMode === 'choose' ? <div className="lesson-answer-options">{choices.map((choice, choiceIndex) => <button key={`${choice}-${choiceIndex}`} disabled={checked} className={`${answer === choice ? 'selected' : ''}${checked && choice === correctKana ? ' correct' : ''}${checked && answer === choice && !isCorrect ? ' incorrect' : ''}`} onClick={() => setAnswer(choice)} aria-pressed={answer === choice}>{choice}</button>)}</div> : <input
+        ref={answerInputRef}
         type="text"
         value={answer}
         onChange={(e) => setAnswer(e.target.value)}
@@ -154,8 +166,7 @@ export default function VerbFormTraining({ mode }: { mode: Mode }) {
           border: checked
             ? `2px solid ${isCorrect ? 'green' : 'red'}`
             : '1px solid #ccc',
-        }}
-      />
+        }} />}
 
       {checked && !isCorrect && (
         <p style={{ color: 'red' }}>

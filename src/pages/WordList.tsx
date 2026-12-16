@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabaseClient'
+import ReturnToMenu from '../components/ReturnToMenu'
 
 type WordRow = {
   id: number
@@ -63,28 +64,20 @@ export default function WordList() {
 
   return (
     <div style={{ maxWidth: 600, margin: '2rem auto', fontFamily: 'sans-serif' }}>
+      <ReturnToMenu />
       <h1>Alla ord ({words.length})</h1>
 
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
           <tr style={{ borderBottom: '2px solid #ccc' }}>
-            <th
-              onClick={() => handleSort('japanese')}
-              style={{ textAlign: 'left', padding: '0.5rem', cursor: 'pointer', userSelect: 'none' }}
-            >
-              Japanska{sortArrow('japanese')}
+            <th aria-sort={sortField === 'japanese' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'} style={{ textAlign: 'left', padding: '0.5rem' }}>
+              <button type="button" onClick={() => handleSort('japanese')}>Japanska{sortArrow('japanese')}</button>
             </th>
-            <th
-              onClick={() => handleSort('romaji')}
-              style={{ textAlign: 'left', padding: '0.5rem', cursor: 'pointer', userSelect: 'none' }}
-            >
-              Romaji{sortArrow('romaji')}
+            <th aria-sort={sortField === 'romaji' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'} style={{ textAlign: 'left', padding: '0.5rem' }}>
+              <button type="button" onClick={() => handleSort('romaji')}>Romaji{sortArrow('romaji')}</button>
             </th>
-            <th
-              onClick={() => handleSort('answer')}
-              style={{ textAlign: 'left', padding: '0.5rem', cursor: 'pointer', userSelect: 'none' }}
-            >
-              Översättning{sortArrow('answer')}
+            <th aria-sort={sortField === 'answer' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'} style={{ textAlign: 'left', padding: '0.5rem' }}>
+              <button type="button" onClick={() => handleSort('answer')}>Översättning{sortArrow('answer')}</button>
             </th>
           </tr>
         </thead>

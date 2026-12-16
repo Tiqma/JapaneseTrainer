@@ -18,11 +18,11 @@ export type FormExplanation = {
 export const explanations: Record<'te' | 'ta' | 'nai', FormExplanation> = {
   te: {
     title: 'Te-formen (て形)',
-    intro: 'Te-formen används för att koppla ihop meningar, be om något, eller uttrycka pågående handling.',
+    intro: 'Te-formen kopplar ofta ihop handlingar och ingår i flera grammatiska mönster. Formen i sig uttrycker inte en pågående handling; till exempel bildar ている ett eget mönster.',
     usage: [
       'Koppla ihop handlingar: "食べて、寝た" = "Jag åt och (sen) sov"',
-      'Be någon göra något: "見て！" = "Titta!"',
-      'Pågående handling (+いる): "見ている" = "jag tittar just nu"',
+      'Informell uppmaning: "見て！" = "Titta!"; en artig begäran använder ofta "見てください"',
+      'Mönstret ている: "見ている" kan betyda "tittar just nu"; betydelsen beror på verb och sammanhang',
     ],
     ichidanRule: 'Ta bort る, lägg till て',
     ichidanExample: '食べる (taberu) → 食べて (tabete)',
@@ -65,9 +65,9 @@ export const explanations: Record<'te' | 'ta' | 'nai', FormExplanation> = {
   },
   nai: {
     title: 'Nai-formen (ない形) — negation',
-    intro: 'Nai-formen används för att säga att något INTE görs/är. Den bildas annorlunda än te/ta-formen — här utgår man istället från verbets う-rad (a-ljudet).',
+    intro: 'Nai-formen är en vardaglig nekad verbform: den säger att handlingen inte görs. Den är inte en allmän negation för substantiv eller adjektiv. Godan-verb växlar här från う-ljud till motsvarande あ-ljud.',
     usage: [
-      '"Jag äter INTE": 食べない (tabenai)',
+      'Nekat verb: 食べない (tabenai) = "äter inte / kommer inte att äta"; subjekt och tid förstås ofta av sammanhanget',
       'Artig negation bildas separat med ません (t.ex. 食べません), men nai-formen är grunden för fler avancerade böjningar',
     ],
     ichidanRule: 'Ta bort る, lägg till ない',
