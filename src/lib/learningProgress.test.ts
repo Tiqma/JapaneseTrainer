@@ -10,6 +10,7 @@ import {
   editWord,
   toggleSaved,
   practiceCards,
+  practiceSession,
   setDailyGoal,
   recordAnswer,
   restoreProgressBackup,
@@ -134,5 +135,22 @@ describe('local learner progress', () => {
     editWord(word, true)
     expect(practiceCards('saved')).toEqual([])
     expect(getDueCards()).toEqual([])
+  })
+
+  it('covers an entire word topic in two sessions and retains saved words and review times in backups', () => {
+    const first = practiceSession('words-kitchen')
+    expect(first).toHaveLength(20)
+    first.forEach((card, i) => recordAnswer(card, i !== 0))
+    const second = practiceSession('words-kitchen')
+    expect(new Set([...first, ...second].map((c) => c.id)).size).toBe(40)
+    expect(practiceCards('words')).toHaveLength(1000)
+    toggleSaved(first[0].id)
+    const backup = JSON.stringify(getLearnerProgress())
+    localStorage.clear()
+    expect(restoreProgressBackup(backup)).toBe(true)
+    expect(practiceCards('saved')).toEqual([first[0]])
+    expect(practiceCards('missed')).toEqual([first[0]])
+    vi.advanceTimersByTime(600000)
+    expect(getDueCards()).toEqual([first[0]])
   })
 })

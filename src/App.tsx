@@ -106,6 +106,11 @@ function Layout() {
       </Suspense>
       <footer className="site-footer">
         <span>Tiqma Japanese Learner &nbsp; · &nbsp; {t('Japanska i din takt', 'Japanese at your pace')}</span>
+        <span>
+          <a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project">JMdict</a> ©{' '}
+          <a href="https://www.edrdg.org/edrdg/licence.html">EDRDG</a> ·{' '}
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
+        </span>
         <Link to="/progress">{t('Framsteg och säkerhetskopia', 'Progress and backup')}</Link>
       </footer>
     </div>
