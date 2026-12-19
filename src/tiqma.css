@@ -282,3 +282,17 @@ summary { cursor:pointer; font-weight:650; color:var(--green); font-size:14px }
 .location-hint svg { width:min(240px,95%) }
 .location-hint + .cue { min-height:80px }
 .empty-study .button { margin-top:18px }
+
+.word-collection { display:flex; flex-wrap:wrap; align-items:center; gap:16px; background:#e8f2e9; padding:22px; border-radius:18px }
+.word-collection>div { margin-right:auto }
+.word-collection h2 { font-size:21px }
+.word-collection p,.word-reading { font-size:14px; color:var(--green) }
+.word-reading { text-align:center }
+.word-collection select { max-width:100%; min-width:0; height:45px; background:white; border:1px solid #c8d6d1; padding:0 12px; border-radius:11px }
+.dictionary-card .tools { flex-shrink:0; flex-wrap:nowrap }
+.dictionary-card>small[lang=en] { margin:0 0 7px }
+.more-words { display:flex; margin:24px auto }
+@media (max-width:640px) {
+  .word-collection { gap:10px; padding:16px }
+  .word-collection select,.word-collection a { width:100% }
+}

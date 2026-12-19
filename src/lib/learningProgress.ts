@@ -1,5 +1,7 @@
 import { t } from './language'
-import { allLearningCards, lessons, type LearningCard, type LearningSkill } from '../data/curriculum'
+import { studyCards, wordCards, wordById } from '../data/wordlist'
+import { shuffle } from './shuffle'
+import { lessons, type LearningCard, type LearningSkill } from '../data/curriculum'
 
 type CardProgress = {
   attempts: number
@@ -37,7 +39,7 @@ export type LearnerProgress = {
 const STORAGE_KEY = 'kotoba-learning-progress-v1'
 const DAY = 24 * 60 * 60 * 1000
 const REVIEW_INTERVALS = [1, 3, 7, 14, 30, 60]
-const cardIds = new Set(allLearningCards.map((card) => card.id))
+const cardIds = new Set(studyCards.map((card) => card.id))
 const lessonIds = new Set(lessons.map((lesson) => lesson.id))
 
 function emptyProgress(): LearnerProgress {
@@ -329,7 +331,7 @@ export function getSkillStats(): Record<LearningSkill, { learned: number; total:
   const skills: LearningSkill[] = ['hiragana', 'katakana', 'reading', 'vocabulary', 'grammar', 'verbs']
   return Object.fromEntries(
     skills.map((skill) => {
-      const cards = allLearningCards.filter((card) => card.skill === skill)
+      const cards = studyCards.filter((card) => card.skill === skill)
       const practiced = cards.filter((card) => progress.cards[card.id])
       const attempts = practiced.reduce((sum, card) => sum + progress.cards[card.id].attempts, 0)
       const correct = practiced.reduce((sum, card) => sum + progress.cards[card.id].correct, 0)
@@ -397,16 +399,19 @@ export function personalCards(progress: LearnerProgress): LearningCard[] {
     optionGroup: 'custom',
     prompt: t('Vad betyder ordet?', 'What does it mean?'),
     audio: word.reading && /[ぁ-ヿ]/.test(word.reading) ? word.reading : word.front,
-    explanation: [word.front, word.reading, word.answer].filter(Boolean).join(' · '),
+    explanation: [word.front, word.reading, word.answer, word.category].filter(Boolean).join(' · '),
   }))
 }
 
 export function deck(progress: LearnerProgress) {
-  return [...allLearningCards, ...personalCards(progress)]
+  return [...studyCards, ...personalCards(progress)]
 }
 
 export function practiceCards(focus: string) {
   const progress = getLearnerProgress()
+  if (focus === 'words') return wordCards
+  const word = wordById.get(focus)
+  if (word) return [word]
   const pool = deck(progress)
   if (focus === 'saved') return pool.filter((c) => progress.saved.includes(c.id))
   if (focus === 'custom') return personalCards(progress)
@@ -415,4 +420,14 @@ export function practiceCards(focus: string) {
       .filter((c) => progress.cards[c.id]?.streak === 0)
       .sort((a, b) => progress.cards[a.id].lastReviewedAt - progress.cards[b.id].lastReviewedAt)
   return pool.filter((c) => c.skill === focus || c.optionGroup === focus)
+}
+
+export function practiceSession(focus: string) {
+  const shuffled = shuffle(practiceCards(focus))
+  if (focus === 'words' || focus.startsWith('words-')) {
+    const { cards } = getLearnerProgress()
+    // Stable sort keeps unseen words in random order, then revisits the earliest due.
+    shuffled.sort((a, b) => (cards[a.id]?.dueAt ?? -1) - (cards[b.id]?.dueAt ?? -1))
+  }
+  return shuffled.slice(0, 20)
 }

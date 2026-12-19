@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { wordTopics, wordById } from '../data/wordlist'
 import Question from '../components/Question'
 import { lessonById } from '../data/curriculum'
 import {
@@ -11,7 +12,7 @@ import {
   recordAnswer,
   getLearnerProgress,
   getNextLesson,
-  practiceCards,
+  practiceSession,
   getDueCount,
 } from '../lib/learningProgress'
 import { useAnswerMode } from '../hooks/useAnswerMode'
@@ -21,10 +22,12 @@ import { t } from '../lib/language'
 
 export default function StudySession({ review = false }: { review?: boolean }) {
   const { lessonId = '', focus = '' } = useParams()
+  const group = wordById.get(focus)?.optionGroup ?? focus
+  const topic = wordTopics.find((item) => item.id === group)
+  const wordTitle = topic?.topic ?? (focus === 'words' ? t('Ordlista', 'Wordlist') : undefined)
+  const dictionary = topic ? '/dictionary?topic=' + topic.id : '/dictionary'
   const lesson = lessonById(lessonId)
-  const [cards, setCards] = useState(() =>
-    review ? getDueCards(20) : (lesson?.cards ?? shuffle(practiceCards(focus)).slice(0, 20)),
-  )
+  const [cards, setCards] = useState(() => (review ? getDueCards(20) : (lesson?.cards ?? practiceSession(focus))))
   const [index, setIndex] = useState(() => (lesson ? getLessonPosition(lessonId) : 0))
   const [results, setResults] = useState<boolean[]>(() =>
     lesson ? (getLearnerProgress().lessons[lessonId]?.results ?? []) : [],
@@ -67,7 +70,7 @@ export default function StudySession({ review = false }: { review?: boolean }) {
           : t('Inga kort hittades.', 'No cards found.')
   const title = retry
     ? t('Försök igen', 'Try again')
-    : (lesson?.title ?? (review ? t('Repetition', 'Review') : t('Snabbträning', 'Quick practice')))
+    : (lesson?.title ?? wordTitle ?? (review ? t('Repetition', 'Review') : t('Snabbträning', 'Quick practice')))
   const next = getNextLesson()
   const due = Object.values(getLearnerProgress().cards)
     .map((card) => card.dueAt)
@@ -75,8 +78,8 @@ export default function StudySession({ review = false }: { review?: boolean }) {
     .sort((a, b) => a - b)[0]
   return (
     <main className="page-container study-page">
-      <Link className="back-link" to="/">
-        {t('← Hem', '← Home')}
+      <Link className="back-link" to={wordTitle ? dictionary : '/'}>
+        {wordTitle ? t('← Ordlista', '← Wordlist') : t('← Hem', '← Home')}
       </Link>
       {!current ? (
         <section className="empty-study">
@@ -122,9 +125,15 @@ export default function StudySession({ review = false }: { review?: boolean }) {
                 {t('Repetera', 'Review')}
               </Link>
             )}
-            <Link className="button button-quiet" to={'/learn/' + next.id}>
-              {t('Nästa', 'Next')} · {next.title}
-            </Link>
+            {wordTitle ? (
+              <Link className="button button-quiet" to={dictionary}>
+                {t('Till ordlistan', 'Back to wordlist')}
+              </Link>
+            ) : (
+              <Link className="button button-quiet" to={'/learn/' + next.id}>
+                {t('Nästa', 'Next')} · {next.title}
+              </Link>
+            )}
           </div>
         </section>
       ) : (

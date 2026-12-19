@@ -1,7 +1,8 @@
 import LocationHint from './LocationHint'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Bookmark, Headphones, Volume2 } from 'lucide-react'
-import { allLearningCards, skillLabels, type LearningCard } from '../data/curriculum'
+import { ambiguousReadings, studyCards, wordById } from '../data/wordlist'
+import { skillLabels, type LearningCard } from '../data/curriculum'
 import { getLearnerProgress, toggleSaved } from '../lib/learningProgress'
 import type { AnswerMode } from '../hooks/useAnswerMode'
 import { isAcceptedAnswer } from '../lib/answerGrading'
@@ -17,7 +18,7 @@ function options(card: LearningCard, pool: LearningCard[]) {
     !isAcceptedAnswer(entry.answer, card.answer, card.accepted) &&
     !isAcceptedAnswer(card.answer, entry.answer, entry.accepted)
   const distractors = new Set(
-    [...shuffle(pool.filter(matches)), ...shuffle(allLearningCards.filter(matches))].map((c) => c.answer),
+    [...shuffle(pool.filter(matches)), ...shuffle(studyCards.filter(matches))].map((c) => c.answer),
   )
   return shuffle([card.answer, ...Array.from(distractors).slice(0, 3)])
 }
@@ -50,6 +51,7 @@ export default function Question({
   listening: boolean
   setListening: (v: boolean) => void
 }) {
+  const word = wordById.get(card.id)
   const checked = result !== undefined
   const [typed, setTyped] = useState('')
   const [chosen, setChosen] = useState('')
@@ -69,7 +71,7 @@ export default function Question({
   const { speak, error, supported } = useSpeech()
   const audio = speechText(card)
   const canListen = audio && !['kanji', 'forms'].includes(card.optionGroup ?? '') && supported
-  const hidden = canListen && listening && !checked && !error && !['脚', '足'].includes(card.front.split('（')[0])
+  const hidden = canListen && listening && !checked && !error && !ambiguousReadings.has(audio)
   useEffect(() => {
     if (checked) next.current?.focus({ preventScroll: true })
     else input.current?.focus({ preventScroll: true })
@@ -83,7 +85,7 @@ export default function Question({
   return (
     <section className="quiz">
       <div className="line">
-        <span className="eyebrow">{skillLabels[card.skill]}</span>
+        <span className="eyebrow">{word?.topic ?? skillLabels[card.skill]}</span>
         <div className="tools">
           {canListen && (
             <button aria-pressed={listening} onClick={() => setListening(!listening)}>
@@ -115,6 +117,12 @@ export default function Question({
           </button>
         )}
       </div>
+      {word && !hidden && !checked && (
+        <p className="word-reading">
+          {word.reading !== word.front && word.reading + ' · '}
+          {word.romaji}
+        </p>
+      )}
       {error && <p role="status">{error}</p>}
       <p id="prompt">{card.prompt}</p>
       <div className="answer-mode">
