@@ -19,13 +19,15 @@ These choices are consistent with broad learning-science reviews that rate pract
 
 ## What is implemented now
 
-- A sequenced, local-first starter course with **37 short lessons** across hiragana, katakana, reading, vocabulary, verbs and foundational grammar.
+- A sequenced, local-first starter course with **80 lessons and 596 cards** across hiragana, katakana, reading, vocabulary, verbs and foundational grammar.
 - Typed recall is the default. Learners can switch to answer choices without losing their current response, then return to writing. `Alt+1` selects typing and `Alt+2` selects choices.
-- Optional speech-synthesis listening mode.
+- Japanese speech synthesis, optional browser dictation and guided conversations. Free conversation uses a separately configured AI provider. The model can generate inaccurate feedback.
+- Bilingual content, word tiles, kana tracing, interactive body vocabulary, steering practice, short dialogues and contextual readings.
+- Local personal words, bookmarks, mistake practice, daily activity goals and skill-level accuracy. Early correct retries preserve the original review date.
 - Per-card attempts, accuracy, streak, due date and per-lesson completion saved in versioned local storage.
-- The active lesson and exact card position resume after leaving or refreshing; progress can be exported and restored as a validated JSON backup.
-- A small due-review batch, review-first typed mode, course progress, skill coverage and a daily study streak.
-- A 10-question placement snapshot covering multiple content areas. It recommends a lesson to try; it is not represented as a JLPT diagnosis.
+- Standard lessons resume at the last card, including recorded first attempts. Progress can be exported and restored as a validated JSON backup.
+- A due-review batch of up to 20 cards, review-first typed mode, course progress, skill coverage and a daily study streak.
+- A 12-question placement snapshot covering multiple content areas. It recommends a lesson to try; it is not represented as a JLPT diagnosis.
 - Course copy that identifies JLPT bands as approximate and distinguishes the current material from planned levels.
 
 Local data currently lives only in this browser profile. Clearing site data, using another browser/device, or a storage restriction can remove or isolate progress unless the learner has exported a backup. There is no automatic account sync, adaptive FSRS scheduler, or course analytics yet.
@@ -55,7 +57,7 @@ Local data currently lives only in this browser profile. Clearing site data, usi
 
 ### Communication and production (parallel track)
 
-- Sentence-building with word-order hints that fade, translation in both directions, and guided response prompts.
+- Extend the sentence tiles with hints that fade, more translations in both directions and varied guided response prompts.
 - Record-and-compare pronunciation using consent-based microphone access; do not score speech automatically until it can be validated for accent fairness and privacy.
 - Role-play tasks with several acceptable responses, context/register labels and a model answer after submission.
 - Writing practice that distinguishes kana fluency, kanji choice and natural phrasing; offer handwriting and keyboard input as separate modes.
@@ -66,9 +68,9 @@ Local data currently lives only in this browser profile. Clearing site data, usi
 2. **Assessment quality.** The placement check is only a starting snapshot. Build item banks with multiple equivalent questions, skill subscores, difficulty calibration and uncertainty bands. Avoid declaring JLPT levels from ten items.
 3. **Spaced-repetition evaluation.** Log answer history locally, provide an export/backup path, measure recall at review time, and compare schedule choices. Keep scheduling logic versioned so later changes do not silently corrupt existing due dates.
 4. **Learning analytics without surveillance.** Useful measures: delayed recall by skill, lesson completion, review backlog, voluntary return, and learner confidence. Avoid optimizing raw streaks, taps, or time-on-page as if they were learning.
-5. **Tests and accessibility.** Unit tests now cover grading aliases/macrons, malformed/imported progress, lesson resume, and spaced-review timing. Add route/assessment integration tests and test keyboard-only use, screen-reader announcements, reduced motion, narrow screens and Japanese input methods/IME composition.
-6. **Sync only after data model stability.** Add optional authenticated sync behind a repository boundary, plus explicit export/import and conflict handling. Never make core lessons depend on an account or expose service-role credentials.
-7. **Content coverage.** The current starter is useful but narrow: vocabulary is tiny, grammar is introductory, and there are no native audio recordings, open speaking tasks, graded dialogue library, kanji-writing lessons, or N4–N1 course content. The dashboard should keep calling these planned until they exist.
+5. **Tests and accessibility.** Unit tests now cover grading aliases/macrons, malformed/imported progress, lesson resume, and spaced-review timing. Extend route and assessment coverage and test keyboard-only use, screen-reader announcements, reduced motion, narrow screens and Japanese input methods/IME composition.
+6. **Sync only after data model stability.** Keep the course account-free and make portable backups easy to verify. Never make core lessons depend on an account or expose service-role credentials.
+7. **Content coverage.** The current starter is useful but narrow: vocabulary is tiny, grammar is introductory, and remaining gaps include native audio, longer graded dialogues, kanji handwriting and N4–N1 coverage. The dashboard should keep calling these planned until they exist.
 
 ## References
 

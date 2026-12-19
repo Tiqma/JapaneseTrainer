@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { drivingCommands, lessonById } from '../data/curriculum'
+import { ArrowLeft, ArrowRight, ArrowUp, CircleStop, Volume2 } from 'lucide-react'
+import { drivingCommands, lessonById, type DrivingCommand } from '../data/curriculum'
 import {
   completeLesson,
   getLearnerProgress,
@@ -9,129 +10,237 @@ import {
   setLessonPosition,
   startLesson,
 } from '../lib/learningProgress'
+import { t } from '../lib/language'
+import { useSpeech } from '../hooks/useSpeech'
 
-type DrivingAction = 'straight' | 'left' | 'right' | 'stop'
+type Action = DrivingCommand['action']
+const controls = [
+  ['left', 'ArrowLeft', ArrowLeft, t('Vänster', 'Left')],
+  ['straight', 'ArrowUp', ArrowUp, t('Rakt fram', 'Straight')],
+  ['right', 'ArrowRight', ArrowRight, t('Höger', 'Right')],
+  ['stop', 'ArrowDown', CircleStop, t('Stanna', 'Stop')],
+] as const
+const paths = {
+  left: 'M273 278V190 Q273 153 232 153H30',
+  right: 'M273 278V188 Q273 107 365 107H570',
+  straight: 'M273 278V38',
+  stop: 'M273 278V246',
+}
+const signs = ['駅', '学校', '病院', '公園', '銀行', '店']
+const lessonId = 'n5-driving-game'
 
-const actions: Array<{ id: DrivingAction; label: string; meaning: string; japanese: string; icon: string }> = [
-  { id: 'straight', label: 'Kör rakt fram', meaning: 'köra rakt fram', japanese: 'まっすぐ', icon: '↑' },
-  { id: 'left', label: 'Sväng vänster', meaning: 'svänga vänster', japanese: '左', icon: '←' },
-  { id: 'right', label: 'Sväng höger', meaning: 'svänga höger', japanese: '右', icon: '→' },
-  { id: 'stop', label: 'Stanna', meaning: 'stanna', japanese: '止まる', icon: '■' },
-]
-
-function speakJapanese(text: string) {
-  if (!('speechSynthesis' in window)) return
-  window.speechSynthesis.cancel()
-  const voice = new SpeechSynthesisUtterance(text)
-  voice.lang = 'ja-JP'
-  voice.rate = 0.82
-  window.speechSynthesis.speak(voice)
+function Junction({ step, move }: { step: number; move: Action | null }) {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  return (
+    <svg
+      className="junction"
+      viewBox="0 0 600 325"
+      role="img"
+      aria-label={t(
+        'Bilen närmar sig en korsning i vänstertrafik.',
+        'Approaching an intersection in left-hand traffic.',
+      )}
+    >
+      <defs>
+        <g id="tree">
+          <circle cy="4" r="15" fill="#65916b" />
+          <circle r="15" fill="#348863" />
+          <circle cx="-4" cy="-4" r="10" fill="#6db67d" />
+        </g>
+        <g id="block">
+          <rect x="-60" y="-30" width="120" height="67" rx="8" fill="#a88a71" />
+          <rect x="-60" y="-33" width="120" height="61" rx="7" fill="#fff2d6" />
+          <path d="M-60-20H60M-60 17H60" stroke="currentColor" strokeWidth="8" />
+        </g>
+      </defs>
+      <path fill={step % 2 ? '#b3d6a0' : '#b8debd'} d="M0 0H600V325H0z" />
+      {[0, 1, 2, 3].map((i) => (
+        <g key={i} transform={'translate(' + (i % 2 ? 460 : 140) + ' ' + (i < 2 ? 39 : 252) + ')'}>
+          <use href="#block" color={['#e6845b', '#5986a1', '#7a75ac', '#dd9944'][(step + i) % 4]} />
+          <text lang="ja" textAnchor="middle" y="6" fontSize="21" fill="#26403a">
+            {signs[(step + i) % 6]}
+          </text>
+          <use href="#tree" x="-92" y="12" />
+          <use href="#tree" x="85" y="-7" />
+          <use href="#tree" x="103" y="14" />
+        </g>
+      ))}
+      <path d="M0 130H600M300 0V325" stroke="#f4e8d0" strokeWidth="121" />
+      <path d="M0 130H600M300 0V325" stroke="#495760" strokeWidth="102" />
+      <path d="M0 130H244M356 130H600M300 0V72M300 188V325" strokeDasharray="17 12" stroke="#ffd681" strokeWidth="3" />
+      <path d="M253 196H347M253 64H347M232 84V176M368 84V176" strokeDasharray="7 5" stroke="white" strokeWidth="15" />
+      <path d="M250 213H297" stroke="white" strokeWidth="4" />
+      {move && <path d={paths[move]} fill="none" stroke="#88efce" strokeWidth="4" strokeDasharray="6 6" />}
+      <g transform={move ? undefined : 'translate(273 278) rotate(-90)'}>
+        {move && (
+          <animateMotion key={move} path={paths[move]} rotate="auto" dur={reduced ? '0.01s' : '1.1s'} fill="freeze" />
+        )}
+        <rect x="-25" y="-13" width="54" height="32" fill="#122936" opacity=".5" rx="9" />
+        <rect x="-27" y="-16" width="54" height="32" rx="8" fill="#f35136" stroke="#b23120" strokeWidth="2" />
+        <rect x="-16" y="-13" width="32" height="26" fill="#18384b" rx="6" />
+        <path d="M8-11L15-9V9L8 11Z" fill="#91d8e6" />
+        <rect x="-10" y="-12" width="17" height="24" fill="#ff7756" rx="3" />
+        <path d="M24-11V-5M24 5V11" stroke="#fff4b1" strokeWidth="4" />
+        <path d="M-25-11V-5M-25 5V11" stroke={move === 'stop' ? '#ffdead' : '#b22a29'} strokeWidth="4" />
+      </g>
+    </svg>
+  )
 }
 
 export default function DrivingDirectionsGame() {
-  const [step, setStep] = useState(() => getLessonPosition('n5-driving-game'))
-  const [attempts, setAttempts] = useState(0)
-  const [result, setResult] = useState<'correct' | 'wrong' | null>(null)
-  const [firstTryCount, setFirstTryCount] = useState(0)
-  const [finished, setFinished] = useState(false)
+  const [step, setStep] = useState(() => getLessonPosition(lessonId))
+  const [results, setResults] = useState(() => getLearnerProgress().lessons[lessonId]?.results ?? [])
+  const [move, setMove] = useState<Action | null>(null)
+  const [done, setDone] = useState(false)
+  const [audioOnly, setAudioOnly] = useState(false)
+  const [romaji, setRomaji] = useState(false)
+  const [ready, setReady] = useState(false)
+  const next = useRef<HTMLButtonElement>(null)
+  const { speak, error, supported } = useSpeech()
   const command = drivingCommands[step]
-  const lesson = lessonById('n5-driving-game')
-
+  const right = move === command.action
+  const score = results.filter(Boolean).length
   useEffect(() => {
-    startLesson('n5-driving-game', getLearnerProgress().lessons['n5-driving-game']?.position ?? 0)
-  }, [])
-
-  function chooseAction(action: DrivingAction) {
-    if (result) return
-    const isCorrect = action === command.action
-    setAttempts((count) => count + 1)
-    recordAnswer(lesson?.cards[step] ?? {
-      id: `n5-driving-game-${command.id}`,
-      skill: 'vocabulary',
-      front: command.phrase,
-      prompt: 'Vad ber passageraren dig att göra?',
-      answer: command.action,
-      explanation: command.meaning,
-    }, isCorrect)
-    if (isCorrect) {
-      if (attempts === 0) setFirstTryCount((count) => count + 1)
-      setResult('correct')
+    startLesson(lessonId, step)
+  }, [step])
+  useEffect(() => {
+    if (move) {
+      const timer = setTimeout(
+        () => setReady(true),
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 10 : 1120,
+      )
+      return () => clearTimeout(timer)
+    }
+  }, [move])
+  useEffect(() => {
+    if (ready) next.current?.focus({ preventScroll: true })
+  }, [ready])
+  useEffect(() => {
+    if (audioOnly) speak(command.kana)
+  }, [speak, command.kana, audioOnly])
+  function choose(action: Action) {
+    if (move || done) return
+    if (results[step] === undefined) {
+      const correct = action === command.action
+      recordAnswer(lessonById(lessonId)!.cards[step], correct, lessonId)
+      setResults([...results.slice(0, step), correct])
+    }
+    setMove(action)
+  }
+  function advance() {
+    if (!ready) return
+    setReady(false)
+    setMove(null)
+    if (!right) return
+    if (step === drivingCommands.length - 1) {
+      completeLesson(lessonId, score, drivingCommands.length)
+      setDone(true)
     } else {
-      setResult('wrong')
+      setLessonPosition(lessonId, step + 1)
+      setStep(step + 1)
     }
   }
-
-  function continueRoute() {
-    const earned = firstTryCount + Number(result === 'correct' && attempts === 1)
-    if (step + 1 >= drivingCommands.length) {
-      completeLesson('n5-driving-game', earned, drivingCommands.length)
-      setFinished(true)
-      return
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (e.altKey || e.ctrlKey || e.metaKey || done || e.repeat) return
+      const control = controls.find((c) => c[1] === e.key)
+      if (control) {
+        e.preventDefault()
+        choose(control[0])
+      }
     }
-    const nextStep = step + 1
-    setLessonPosition('n5-driving-game', nextStep)
-    setStep(nextStep)
-    setAttempts(0)
-    setResult(null)
-  }
-
-  function retryInstruction() {
-    setResult(null)
-  }
-
-  if (finished) {
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
+  if (done)
     return (
-      <main className="driving-page page-container">
-        <Link className="back-link" to="/courses?area=vocabulary">← Till ordkurserna</Link>
+      <main className="page-container home">
         <section className="study-result">
-          <span className="result-icon">🚗</span>
-          <span className="eyebrow">BILRESAN · KLAR</span>
-          <h1>Du hittade vägen.</h1>
-          <p className="study-result-score">{firstTryCount}<span> / {drivingCommands.length} instruktioner rätt direkt</span></p>
-          <p className="result-copy">Bra kört. De japanska instruktionerna hamnar också i din repetitionskö.</p>
-          <div className="result-actions"><Link className="button button-primary" to="/courses?area=vocabulary">Till kurserna <span aria-hidden="true">→</span></Link><Link className="button button-quiet" to="/review">Repetera instruktioner</Link></div>
+          <h1>{t('Framme!', 'You’ve arrived!')}</h1>
+          <p>
+            {score} / {drivingCommands.length} {t('rätt direkt', 'correct on the first try')}
+          </p>
+          <div className="result-actions">
+            <button
+              className="button button-primary"
+              onClick={() => {
+                setDone(false)
+                setResults([])
+                setStep(0)
+                startLesson(lessonId)
+              }}
+            >
+              {t('Kör igen', 'Drive again')}
+            </button>
+            <Link to="/practice/driving-directions" className="button button-quiet">
+              {t('Blanda instruktionerna', 'Shuffle instructions')}
+            </Link>
+          </div>
         </section>
       </main>
     )
-  }
-
   return (
-    <main className="driving-page page-container">
-      <Link className="back-link" to="/courses?area=vocabulary">← Till ordkurserna</Link>
-      <header className="driving-heading">
-        <div><span className="eyebrow">ORD I VARDAGEN · BILRESAN · {step + 1}/{drivingCommands.length}</span><h1>Följ passagerarens instruktioner<span className="heading-dot">.</span></h1><p>Läs eller lyssna på japanska och välj vad du gör. Fel val är bara en omväg—försök igen.</p></div>
-        <div className="driving-score"><strong>{firstTryCount}</strong><span>rätt direkt</span></div>
-      </header>
-
-      <section className="driving-game-card" aria-label="Körövning">
-        <div className="route-map" aria-label={`Du är vid vägpunkt ${step + 1} av ${drivingCommands.length}`}>
-          <div className="route-road"><span className="route-road-center" /></div>
-          {drivingCommands.map((routeCommand, index) => <span key={routeCommand.id} className={`route-stop${index < step ? ' passed' : ''}${index === step ? ' current' : ''}`} style={{ left: `${8 + index * 16.8}%` }} aria-label={`Vägpunkt ${index + 1}${index < step ? ', passerad' : index === step ? ', aktuell' : ''}`}>
-            <span className="route-stop-dot">{index < step ? '✓' : index + 1}</span>
-          </span>)}
-          <span className="route-car" style={{ left: `${8 + step * 16.8}%` }} aria-label="Bilen">🚗</span>
+    <main className="page-container home drive">
+      <div className="line">
+        <h1>{t('Kör genom stan', 'Drive through town')}</h1>
+        <strong>
+          {step + 1} / {drivingCommands.length}
+        </strong>
+      </div>
+      <progress max={drivingCommands.length} value={step + Number(right)} aria-label={t('Sträcka', 'Route')} />
+      <div className="line">
+        <div aria-live="polite">
+          <h2 lang="ja">{audioOnly && !error && !move ? '♪' : command.phrase}</h2>
+          {(romaji || move) && <p>{command.romaji}</p>}
         </div>
-
-        <div className="passenger-message">
-          <span className="passenger-avatar" aria-hidden="true">人</span>
-          <div className="passenger-speech"><span className="eyebrow">PASSAGERAREN SÄGER</span><strong lang="ja">{command.phrase}</strong><small>{command.romaji}</small></div>
-          <button type="button" className="audio-button" onClick={() => speakJapanese(command.phrase)} aria-label="Lyssna på passagerarens instruktion">◖))) <span>Lyssna</span></button>
+        <button className="icon-btn" aria-label={t('Lyssna', 'Listen')} onClick={() => speak(command.kana)}>
+          <Volume2 />
+        </button>
+      </div>
+      <div className="tools">
+        <label>
+          <input type="checkbox" checked={romaji} onChange={() => setRomaji(!romaji)} /> Romaji
+        </label>
+        <label>
+          <input type="checkbox" checked={audioOnly} disabled={!supported} onChange={() => setAudioOnly(!audioOnly)} />
+          {t(' Ljud först', ' Audio first')}
+        </label>
+        {error}
+      </div>
+      <Junction key={step} step={step} move={move} />
+      <div className="steer">
+        {controls.map(([action, key, Icon, label]) => (
+          <button
+            key={key}
+            aria-keyshortcuts={key}
+            disabled={!!move}
+            className={action === move ? (right ? 'hit' : 'miss') : ''}
+            onClick={() => choose(action)}
+          >
+            <Icon />
+            {label}
+            {action === 'stop' ? ' ↓' : ''}
+          </button>
+        ))}
+      </div>
+      {move ? (
+        <div className="line guidance" role="status">
+          <div>
+            <strong>{right ? t('Rätt väg!', 'Right way!') : t('Fel väg', 'Wrong way')}</strong>
+            <p>{command.meaning}</p>
+          </div>
+          <button className="button button-primary" disabled={!ready} ref={next} onClick={advance}>
+            {!right ? t('Försök igen', 'Retry') : step === 5 ? t('Avsluta', 'Finish') : t('Nästa', 'Next')}
+          </button>
         </div>
-
-        <p className="driving-question">Vad gör du?</p>
-        <div className="driving-controls">
-          {actions.map((action) => <button key={action.id} type="button" disabled={Boolean(result)} className={`driving-control${result === 'correct' && action.id === command.action ? ' right-choice' : ''}${result === 'wrong' && action.id === command.action ? ' reveal-choice' : ''}`} onClick={() => chooseAction(action.id)}>
-            <span className="driving-control-icon" aria-hidden="true">{action.icon}</span><span className="driving-control-label">{action.label}</span><span className="driving-control-japanese" lang="ja">{action.japanese}</span>
-          </button>)}
-        </div>
-
-        {result && <div className={result === 'correct' ? 'driving-feedback correct' : 'driving-feedback'} role="status" aria-live="polite">
-          <strong>{result === 'correct' ? 'Precis! Bra körning.' : `Inte riktigt—passageraren ville att du skulle ${actions.find((action) => action.id === command.action)?.meaning}.`}</strong>
-          <span lang="ja">{command.phrase}</span><small>{command.kana} · {command.romaji} · {command.meaning}</small>
-        </div>}
-        <footer className="driving-footer"><span>{step + 1} av {drivingCommands.length} väganvisningar</span>{result === 'wrong' && <button type="button" className="button button-quiet" onClick={retryInstruction}>Försök igen</button>}{result === 'correct' && <button type="button" className="button button-primary" onClick={continueRoute}>{step + 1 === drivingCommands.length ? 'Avsluta resan' : 'Fortsätt köra'} <span aria-hidden="true">→</span></button>}</footer>
-      </section>
-      <p className="driving-note">Tips: 右 (みぎ, migi) är höger och 左 (ひだり, hidari) är vänster. 曲がってください betyder “sväng, tack”.</p>
+      ) : (
+        <p className="sub">
+          {t(
+            'Styr med piltangenterna eller knapparna. Bromsa med ↓.',
+            'Steer with arrow keys or the buttons. Press ↓ to brake.',
+          )}
+        </p>
+      )}
     </main>
   )
 }

@@ -1,137 +1,121 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { BrowserRouter, Routes, Route, Link, Navigate, useParams } from 'react-router-dom'
-import type { Session } from '@supabase/supabase-js'
+import { lazy, Suspense, useEffect } from 'react'
+import { BrowserRouter, Routes, Route, Link, NavLink, Navigate, useLocation, useParams } from 'react-router-dom'
+import { BookOpen, ChartNoAxesColumn, House, Languages, MessagesSquare, NotebookText } from 'lucide-react'
+import { changeLanguage, lang, t } from './lib/language'
+import CourseDashboard from './pages/CourseDashboard'
 
-const Words = lazy(() => import('./pages/words'))
-const Auth = lazy(() => import('./pages/Auth'))
-const Hiragana = lazy(() => import('./pages/Hiragana'))
-const TeFormTraining = lazy(() => import('./pages/TeFormTraining'))
-const TaFormTraining = lazy(() => import('./pages/TaFormTraining'))
-const NaiFormTraining = lazy(() => import('./pages/NaiFormTraining'))
-const AddWord = lazy(() => import('./pages/AddWord'))
-const WordList = lazy(() => import('./pages/WordList'))
-const CourseDashboard = lazy(() => import('./pages/CourseDashboard.tsx'))
 const PlacementTest = lazy(() => import('./pages/PlacementTest'))
 const StudySession = lazy(() => import('./pages/StudySession'))
 const CourseDictionary = lazy(() => import('./pages/CourseDictionary'))
 const CourseCatalog = lazy(() => import('./pages/CourseCatalog'))
 const BodyPartsMap = lazy(() => import('./components/BodyPartsMap'))
-const SpatialDirectionsPractice = lazy(() => import('./components/SpatialDirectionsPractice'))
 const DrivingDirectionsGame = lazy(() => import('./components/DrivingDirectionsGame'))
-
-const isSupabaseConfigured = Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY)
+const Conversation = lazy(() => import('./pages/Conversation'))
+const Progress = lazy(() => import('./pages/Progress'))
+const Kana = lazy(() => import('./pages/Kana'))
 
 function LessonStudyRoute() {
   const { lessonId } = useParams()
   if (lessonId === 'n5-body-parts') return <BodyPartsMap />
-  if (lessonId === 'n5-directions') return <SpatialDirectionsPractice />
   if (lessonId === 'n5-driving-game') return <DrivingDirectionsGame />
   return <StudySession key={lessonId} />
 }
 
-function AccountRequired({ session, children }: { session: Session | null; children: React.ReactNode }) {
-  if (!session) {
-    return (
-      <main className="account-required">
-        <span className="eyebrow">PERSONLIG ORDLISTA</span>
-        <h1>Logga in för att fortsätta</h1>
-        <p>Kurser och övningar är öppna för alla. Konto behövs bara för att synka egna ord mellan enheter.</p>
-        <Link className="button button-primary" to="/account">Logga in eller skapa konto</Link>
-      </main>
-    )
-  }
-  return children
-}
+const links = [
+  ['/', House, t('Hem', 'Home')],
+  ['/courses', BookOpen, t('Kurser', 'Courses')],
+  ['/talk', MessagesSquare, t('Samtal', 'Talk')],
+  ['/dictionary', NotebookText, t('Ordlista', 'Words')],
+  ['/progress', ChartNoAxesColumn, t('Framsteg', 'Progress')],
+] as const
 
-function AppLayout({ session }: { session: Session | null }) {
+function Layout() {
+  const location = useLocation()
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    return () => window.speechSynthesis?.cancel()
+  }, [location.pathname])
+
   return (
     <div className="app-shell">
       <header className="site-header">
-        <Link className="brand" to="/" aria-label="Kotoba – startsida">
-          <span className="brand-mark">こ</span><span>KOTOBA<span className="brand-period">.</span></span>
+        <Link className="brand" to="/" aria-label={t('Tiqma Japanese Learner hem', 'Tiqma Japanese Learner home')}>
+          <span className="brand-mark" lang="ja">
+            日
+          </span>
+          <span>
+            Tiqma <small>Japanese Learner</small>
+          </span>
         </Link>
-        <nav className="main-nav" aria-label="Huvudmeny">
-          <Link to="/">Min kurs</Link>
-          <Link to="/courses">Kurser</Link>
-          <Link to="/dictionary">Ord &amp; kanji</Link>
+        <nav className="main-nav" aria-label={t('Huvudmeny', 'Main navigation')}>
+          {links.map(([href, Icon, label]) => (
+            <NavLink key={href} to={href}>
+              <Icon size={18} />
+              {label}
+            </NavLink>
+          ))}
         </nav>
-        <div className="header-actions">
-          {session ? (
-            <button className="account-chip" onClick={() => { void import('./supabaseClient').then(({ supabase }) => supabase.auth.signOut()) }}>
-              <span className="avatar">{session.user.email?.[0]?.toUpperCase() ?? '日'}</span>
-              <span className="account-label">Logga ut</span>
+        <div className="language" role="group" aria-label="Språk / Language">
+          <Languages size={18} />
+          {(['sv', 'en'] as const).map((code) => (
+            <button
+              key={code}
+              lang={code}
+              aria-label={code === 'sv' ? 'Svenska' : 'English'}
+              aria-pressed={lang === code}
+              onClick={() => {
+                if (code !== lang) changeLanguage(code)
+              }}
+            >
+              {code.toUpperCase()}
             </button>
-          ) : (
-            <Link className="sign-in-link" to="/account">Logga in <span aria-hidden="true">↗</span></Link>
-          )}
+          ))}
         </div>
       </header>
-      <Routes>
-        <Route path="/" element={<CourseDashboard />} />
-        <Route path="/courses" element={<CourseCatalog />} />
-        <Route path="/placement" element={<PlacementTest />} />
-        <Route path="/dictionary" element={<CourseDictionary />} />
-        <Route path="/learn/:lessonId" element={<LessonStudyRoute />} />
-        <Route path="/review" element={<StudySession review />} />
-        <Route path="/account" element={isSupabaseConfigured ? <Auth /> : <main className="account-required"><span className="eyebrow">KONTO</span><h1>Konton kommer snart</h1><p>Du kan redan nu använda kursen utan konto. Lägg till Supabase-inställningar för att aktivera synkroniserad ordlista.</p><Link className="button button-primary" to="/">Till kursen</Link></main>} />
-        <Route path="/words" element={<AccountRequired session={session}><Words /></AccountRequired>} />
-        <Route path="/hiragana" element={<Hiragana />} />
-        <Route path="/te-form" element={<TeFormTraining />} />
-        <Route path="/ta-form" element={<TaFormTraining />} />
-        <Route path="/nai-form" element={<NaiFormTraining />} />
-        <Route path="/add-word" element={<AccountRequired session={session}><AddWord /></AccountRequired>} />
-        <Route path="/word-list" element={<AccountRequired session={session}><WordList /></AccountRequired>} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-      <footer className="site-footer"><span>Små steg. Riktiga framsteg.</span><span>日本語を、あなたのペースで。</span></footer>
+      <Suspense
+        fallback={
+          <div className="loading-screen" role="status">
+            {t('Öppnar…', 'Loading…')}
+          </div>
+        }
+      >
+        <Routes>
+          <Route path="/" element={<CourseDashboard />} />
+          <Route path="/courses" element={<CourseCatalog />} />
+          <Route path="/placement" element={<PlacementTest />} />
+          <Route path="/dictionary" element={<CourseDictionary />} />
+          <Route path="/learn/:lessonId" element={<LessonStudyRoute />} />
+          <Route path="/review" element={<StudySession key={location.key} review />} />
+          <Route path="/practice/:focus" element={<StudySession key={location.key} />} />
+          <Route path="/talk" element={<Conversation />} />
+          <Route path="/progress" element={<Progress />} />
+          <Route path="/kana" element={<Kana />} />
+          <Route path="/hiragana" element={<Navigate to="/practice/hiragana" replace />} />
+          {['te', 'ta', 'nai'].map((form) => (
+            <Route key={form} path={'/' + form + '-form'} element={<Navigate to={'/learn/forms-' + form} replace />} />
+          ))}
+          {['add-word', 'word-list', 'words'].map((route) => (
+            <Route
+              key={route}
+              path={'/' + route}
+              element={<Navigate to={route === 'words' ? '/practice/custom' : '/dictionary?tab=mine'} replace />}
+            />
+          ))}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+      <footer className="site-footer">
+        <span>Tiqma Japanese Learner &nbsp; · &nbsp; {t('Japanska i din takt', 'Japanese at your pace')}</span>
+        <Link to="/progress">{t('Framsteg och säkerhetskopia', 'Progress and backup')}</Link>
+      </footer>
     </div>
   )
 }
 
-
-function App() {
-  const [session, setSession] = useState<Session | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    if (!isSupabaseConfigured) {
-      setLoading(false)
-      return
-    }
-
-    let active = true
-    let unsubscribe: (() => void) | undefined
-    void import('./supabaseClient').then(({ supabase }) => {
-      if (!active) return
-      supabase.auth.getSession().then(({ data: { session } }) => {
-        if (active) {
-          setSession(session)
-          setLoading(false)
-        }
-      })
-      const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-        if (active) setSession(session)
-      })
-      unsubscribe = () => listener.subscription.unsubscribe()
-    }).catch(() => {
-      if (active) setLoading(false)
-    })
-
-    return () => {
-      active = false
-      unsubscribe?.()
-    }
-  }, [])
-
-  if (loading) return <div className="loading-screen"><span className="brand-mark">こ</span><p>Förbereder din kurs…</p></div>
-
+export default function App() {
   return (
     <BrowserRouter>
-      <Suspense fallback={<div className="loading-screen"><span className="brand-mark">こ</span><p>Öppnar din kurs…</p></div>}>
-        <AppLayout session={session} />
-      </Suspense>
+      <Layout />
     </BrowserRouter>
   )
 }
-
-export default App

@@ -8,7 +8,7 @@ export function useAnswerMode(locked: boolean) {
 
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
-      if (!event.altKey || locked || (event.key !== '1' && event.key !== '2')) return
+      if (event.isComposing || !event.altKey || locked || (event.key !== '1' && event.key !== '2')) return
       event.preventDefault()
       setMode(event.key === '1' ? 'type' : 'choose')
     }

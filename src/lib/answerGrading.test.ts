@@ -27,7 +27,9 @@ describe('answer grading', () => {
   })
 
   it('provides spatial examples that are linked to the active sentence-practice lesson', () => {
-    expect(spatialTerms.map((term) => term.id)).toEqual(expect.arrayContaining(['above', 'below', 'right', 'left', 'behind', 'in-front', 'inside', 'outside', 'between']))
+    expect(spatialTerms.map((term) => term.id)).toEqual(
+      expect.arrayContaining(['above', 'below', 'right', 'left', 'behind', 'in-front', 'inside', 'outside', 'between']),
+    )
     expect(new Set(spatialTerms.map((term) => term.id)).size).toBe(spatialTerms.length)
     expect(lessonById('n5-directions')?.cards).toHaveLength(spatialTerms.length)
     expect(spatialTerms.every((term) => term.example && term.exampleRomaji && term.exampleMeaning)).toBe(true)
@@ -35,8 +37,17 @@ describe('answer grading', () => {
 
   it('provides a short balanced driving route with valid commands for each move', () => {
     expect(drivingCommands).toHaveLength(6)
-    expect(drivingCommands.map((command) => command.action)).toEqual(['straight', 'right', 'straight', 'left', 'right', 'stop'])
-    expect(drivingCommands.every((command) => command.phrase && command.kana && command.romaji && command.meaning)).toBe(true)
+    expect(drivingCommands.map((command) => command.action)).toEqual([
+      'straight',
+      'right',
+      'straight',
+      'left',
+      'right',
+      'stop',
+    ])
+    expect(
+      drivingCommands.every((command) => command.phrase && command.kana && command.romaji && command.meaning),
+    ).toBe(true)
     expect(lessonById('n5-driving-game')?.cards).toHaveLength(drivingCommands.length)
   })
 })

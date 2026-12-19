@@ -18,7 +18,8 @@ export type FormExplanation = {
 export const explanations: Record<'te' | 'ta' | 'nai', FormExplanation> = {
   te: {
     title: 'Te-formen (て形)',
-    intro: 'Te-formen kopplar ofta ihop handlingar och ingår i flera grammatiska mönster. Formen i sig uttrycker inte en pågående handling; till exempel bildar ている ett eget mönster.',
+    intro:
+      'Te-formen kopplar ofta ihop handlingar och ingår i flera grammatiska mönster. Formen i sig uttrycker inte en pågående handling; till exempel bildar ている ett eget mönster.',
     usage: [
       'Koppla ihop handlingar: "食べて、寝た" = "Jag åt och (sen) sov"',
       'Informell uppmaning: "見て！" = "Titta!"; en artig begäran använder ofta "見てください"',
@@ -41,7 +42,8 @@ export const explanations: Record<'te' | 'ta' | 'nai', FormExplanation> = {
   },
   ta: {
     title: 'Ta-formen (た形) — dåtid',
-    intro: 'Ta-formen är den vanliga/informella dåtidsformen. Den bildas exakt likadant som te-formen, men med た istället för て.',
+    intro:
+      'Ta-formen är den vanliga/informella dåtidsformen. Den bildas exakt likadant som te-formen, men med た istället för て.',
     usage: [
       '"Jag gjorde/gick/åt..." — enkel förfluten tid: "食べた" = "(jag) åt"',
       'Baseras på samma mönster som te-formen — om du kan te-formen kan du enkelt bilda ta-formen',
@@ -61,11 +63,13 @@ export const explanations: Record<'te' | 'ta' | 'nai', FormExplanation> = {
       { verb: '来る (kuru)', result: '来た (kita)' },
       { verb: '行く (iku)', result: '行った (itta) — undantag bland godan-verb' },
     ],
-    specialNote: 'Tips: te-formens ändelse (て/で) blir alltid た/だ i ta-formen. Samma mönster, bara ett annat sista tecken.',
+    specialNote:
+      'Tips: te-formens ändelse (て/で) blir alltid た/だ i ta-formen. Samma mönster, bara ett annat sista tecken.',
   },
   nai: {
     title: 'Nai-formen (ない形) — negation',
-    intro: 'Nai-formen är en vardaglig nekad verbform: den säger att handlingen inte görs. Den är inte en allmän negation för substantiv eller adjektiv. Godan-verb växlar här från う-ljud till motsvarande あ-ljud.',
+    intro:
+      'Nai-formen är en vardaglig nekad verbform: den säger att handlingen inte görs. Den är inte en allmän negation för substantiv eller adjektiv. Godan-verb växlar här från う-ljud till motsvarande あ-ljud.',
     usage: [
       'Nekat verb: 食べない (tabenai) = "äter inte / kommer inte att äta"; subjekt och tid förstås ofta av sammanhanget',
       'Artig negation bildas separat med ません (t.ex. 食べません), men nai-formen är grunden för fler avancerade böjningar',
@@ -73,7 +77,7 @@ export const explanations: Record<'te' | 'ta' | 'nai', FormExplanation> = {
     ichidanRule: 'Ta bort る, lägg till ない',
     ichidanExample: '食べる (taberu) → 食べない (tabenai)',
     godanRules: [
-      { ending: 'う → わ', becomes: 'わない', example: '買う → 買わない (OBS: う blir わ, inte あ)' },
+      { ending: 'う → わ', becomes: 'わない', example: '買う → 買わない' },
       { ending: 'く → か', becomes: 'かない', example: '書く → 書かない' },
       { ending: 'ぐ → が', becomes: 'がない', example: '泳ぐ → 泳がない' },
       { ending: 'す → さ', becomes: 'さない', example: '話す → 話さない' },
@@ -88,6 +92,7 @@ export const explanations: Record<'te' | 'ta' | 'nai', FormExplanation> = {
       { verb: '来る (kuru)', result: '来ない (konai) — OBS: läsningen ändras från ku till ko!' },
       { verb: '行く (iku)', result: '行かない (ikanai) — helt regelbunden här, till skillnad från te/ta-formen' },
     ],
-    specialNote: 'Regel att komma ihåg: för godan-verb byter du sista stavelsens う-ljud till dess motsvarande あ-ljud, och lägger till ない.',
+    specialNote:
+      'Regel att komma ihåg: för godan-verb byter du sista stavelsens う-ljud till dess motsvarande あ-ljud, och lägger till ない.',
   },
 }
