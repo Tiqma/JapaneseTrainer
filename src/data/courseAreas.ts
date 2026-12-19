@@ -1,29 +1,57 @@
-export type CourseAreaId = 'hiragana' | 'katakana' | 'vocabulary' | 'grammar'
+import { t } from '../lib/language'
 
-export const courseAreas: Array<{
-  id: CourseAreaId
-  title: string
-  shortTitle: string
-  symbol: string
-  subtitle: string
-  description: string
-  unitPrefix: string
-  tone: string
-}> = [
+export const courseAreas = [
   {
-    id: 'hiragana', title: 'Hiragana & läsning', shortTitle: 'Hiragana', symbol: 'あ',
-    subtitle: 'Skriftsystem · grund', description: 'Lär tecknen i små grupper och börja läsa hela ord tidigt.', unitPrefix: 'ひらがな', tone: 'sakura',
+    id: 'hiragana',
+    title: t('Hiragana & läsning', 'Hiragana & reading'),
+    shortTitle: 'Hiragana',
+    symbol: 'あ',
+    subtitle: t('Skriftsystem', 'Writing system'),
+    description: t(
+      'Lär dig tecknen i små grupper och läs dina första ord.',
+      'Meet the characters in small groups and read your first words.',
+    ),
+    unitPrefix: 'ひらがな',
+    tone: 'sakura',
   },
   {
-    id: 'katakana', title: 'Katakana & lånord', shortTitle: 'Katakana', symbol: 'ア',
-    subtitle: 'Skriftsystem · grund', description: 'Känn igen katakana och läs vanliga lånord med långa ljud.', unitPrefix: 'カタカナ', tone: 'mint',
+    id: 'katakana',
+    title: t('Katakana & lånord', 'Katakana & loanwords'),
+    shortTitle: 'Katakana',
+    symbol: 'ア',
+    subtitle: t('Skriftsystem', 'Writing system'),
+    description: t(
+      'Läs lånord och namn och öva på långa vokaler.',
+      'Read loanwords and names and practise long vowels.',
+    ),
+    unitPrefix: 'カタカナ',
+    tone: 'mint',
   },
   {
-    id: 'vocabulary', title: 'Ord i vardagen', shortTitle: 'Ordförråd', symbol: '言',
-    subtitle: 'Ord · grund', description: 'Bygg användbart ordförråd med ord, läsningar och sammanhang.', unitPrefix: 'ことば', tone: 'lavender',
+    id: 'vocabulary',
+    title: t('Ord i vardagen', 'Everyday vocabulary'),
+    shortTitle: t('Ordförråd', 'Vocabulary'),
+    symbol: '言',
+    subtitle: t('Ord & kanji', 'Words & kanji'),
+    description: t(
+      'Lär dig ord, läsningar och kanji i vardagliga situationer.',
+      'Learn words, readings and kanji in everyday situations.',
+    ),
+    unitPrefix: 'ことば',
+    tone: 'sand',
   },
   {
-    id: 'grammar', title: 'Grammatik & verb', shortTitle: 'Grammatik', symbol: '文',
-    subtitle: 'Grammatik · ungefär N5', description: 'Lär meningar och verbformer som mönster, inte fristående regler.', unitPrefix: '文法', tone: 'sand',
+    id: 'grammar',
+    title: t('Grammatik & verb', 'Grammar & verbs'),
+    shortTitle: t('Grammatik', 'Grammar'),
+    symbol: '文',
+    subtitle: t('Ungefär N5', 'Approx. N5'),
+    description: t(
+      'Bygg meningar, böj verb och läs korta samtal.',
+      'Build sentences, conjugate verbs and read short conversations.',
+    ),
+    unitPrefix: '文法',
+    tone: 'lavender',
   },
-]
+] as const
+export type CourseAreaId = (typeof courseAreas)[number]['id']

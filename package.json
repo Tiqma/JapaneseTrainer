@@ -1,5 +1,5 @@
 {
-  "name": "my-app",
+  "name": "tiqma-japanese-learner",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -8,15 +8,19 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.112.2",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/lora": "^5.3.1",
+    "lucide-react": "^1.94.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.2"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",

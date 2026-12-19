@@ -1,121 +1,183 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { allLearningCards, lessonById, type LearningCard, type LearningSkill } from '../data/curriculum'
-import { completeLesson, completeReviewSession, getDueCards, getLessonPosition, startLesson, setLessonPosition, recordAnswer } from '../lib/learningProgress'
+import Question from '../components/Question'
+import { lessonById } from '../data/curriculum'
+import {
+  completeLesson,
+  completeReviewSession,
+  getDueCards,
+  getLessonPosition,
+  startLesson,
+  recordAnswer,
+  getLearnerProgress,
+  getNextLesson,
+  practiceCards,
+  getDueCount,
+} from '../lib/learningProgress'
 import { useAnswerMode } from '../hooks/useAnswerMode'
-import { isAcceptedAnswer } from '../lib/answerGrading'
-
-const skillLabels: Record<LearningSkill, string> = {
-  hiragana: 'HIRAGANA', katakana: 'KATAKANA', reading: 'LÄSNING', vocabulary: 'ORDFÖRRÅD', grammar: 'GRAMMATIK', verbs: 'VERB',
-}
-
-function getOptions(card: LearningCard, cardPool: LearningCard[]) {
-  const sameLesson = cardPool
-    .filter((entry) => entry.id !== card.id && entry.skill === card.skill && entry.answer !== card.answer)
-    .map((entry) => entry.answer)
-  const broaderPool = allLearningCards
-    .filter((entry) => entry.id !== card.id && entry.skill === card.skill && entry.answer !== card.answer)
-    .map((entry) => entry.answer)
-  const alternatives = [...sameLesson, ...broaderPool]
-  const unique = [...new Set(alternatives)]
-  for (let index = unique.length - 1; index > 0; index -= 1) {
-    const swap = (card.id.charCodeAt(index % card.id.length) + index * 13) % (index + 1)
-    ;[unique[index], unique[swap]] = [unique[swap], unique[index]]
-  }
-  return [card.answer, ...unique.slice(0, 3)].sort((a, b) => a.localeCompare(b, 'ja'))
-}
-
-function speakJapanese(text: string) {
-  if (!('speechSynthesis' in window)) return
-  window.speechSynthesis.cancel()
-  const utterance = new SpeechSynthesisUtterance(text)
-  utterance.lang = 'ja-JP'
-  utterance.rate = 0.82
-  window.speechSynthesis.speak(utterance)
-}
+import { shuffle } from '../lib/shuffle'
+import { explanations } from '../data/VerbFormExplanations'
+import { t } from '../lib/language'
 
 export default function StudySession({ review = false }: { review?: boolean }) {
-  const { lessonId = '' } = useParams()
-  const lesson = review ? undefined : lessonById(lessonId)
-  const [cards] = useState<LearningCard[]>(() => review ? getDueCards(20) : lesson?.cards ?? [])
-  const [index, setIndex] = useState(() => review ? 0 : getLessonPosition(lessonId))
-  const [answer, setAnswer] = useState('')
-  const [checked, setChecked] = useState(false)
-  const { mode, setMode } = useAnswerMode(checked)
-  const [correctCount, setCorrectCount] = useState(0)
-  const [finished, setFinished] = useState(false)
-  const [audioFocus, setAudioFocus] = useState(false)
-  const answerInputRef = useRef<HTMLInputElement>(null)
+  const { lessonId = '', focus = '' } = useParams()
+  const lesson = lessonById(lessonId)
+  const [cards, setCards] = useState(() =>
+    review ? getDueCards(20) : (lesson?.cards ?? shuffle(practiceCards(focus)).slice(0, 20)),
+  )
+  const [index, setIndex] = useState(() => (lesson ? getLessonPosition(lessonId) : 0))
+  const [results, setResults] = useState<boolean[]>(() =>
+    lesson ? (getLearnerProgress().lessons[lessonId]?.results ?? []) : [],
+  )
+  const [done, setDone] = useState(false)
+  const [retry, setRetry] = useState(false)
+  const [listening, setListening] = useState(false)
   const current = cards[index]
-  const supportsSpeech = typeof window !== 'undefined' && 'speechSynthesis' in window
-  const options = useMemo(() => current ? getOptions(current, cards) : [], [current, cards])
-
+  const mode = useAnswerMode(results[index] !== undefined || done)
+  const form = lessonId.split('-')[1]
+  const rules = form === 'te' || form === 'ta' || form === 'nai' ? explanations[form] : null
+  const missed = useMemo(() => cards.filter((_, i) => results[i] === false), [results, cards])
   useEffect(() => {
-    if (!review && lesson) startLesson(lesson.id, index)
-  }, [lesson, review, index])
-  useEffect(() => {
-    if (audioFocus && current) speakJapanese(current.front)
-  }, [audioFocus, current])
-  useEffect(() => {
-    if (mode === 'type' && !checked) answerInputRef.current?.focus()
-  }, [mode, checked, index])
-
-  if (!review && !lesson) {
-    return <main className="study-page page-container"><Link className="back-link" to="/">← Till lärvägen</Link><section className="empty-study"><h1>Den lektionen finns inte ännu.</h1><p>Välj ett färdigt avsnitt i kursöversikten.</p><Link className="button button-primary" to="/">Visa färdiga lektioner</Link></section></main>
+    if (lesson && !retry) startLesson(lessonId, index)
+  }, [lessonId, lesson, index, retry])
+  function grade(right: boolean) {
+    if (results[index] !== undefined) return
+    recordAnswer(current, right, retry ? undefined : lesson?.id)
+    const updated = [...results]
+    updated[index] = right
+    setResults(updated)
   }
-
-  const progressLabel = `${Math.min(index + 1, cards.length)} / ${cards.length}`
-
-  function checkAnswer() {
-    if (!current || checked || !answer.trim()) return
-    const isRight = isAcceptedAnswer(answer, current.answer, current.accepted)
-    if (isRight) setCorrectCount((count) => count + 1)
-    recordAnswer(current, isRight)
-    setChecked(true)
-  }
-
   function advance() {
     if (index + 1 < cards.length) {
-      const nextIndex = index + 1
-      if (!review && lesson) setLessonPosition(lesson.id, nextIndex)
-      setIndex(nextIndex)
-      setAnswer('')
-      setChecked(false)
-      return
+      setIndex(index + 1)
+    } else {
+      if (lesson && !retry) completeLesson(lesson.id, results.filter(Boolean).length, cards.length)
+      else completeReviewSession()
+      setDone(true)
     }
-    if (review) completeReviewSession()
-    else if (lesson) completeLesson(lesson.id, correctCount, cards.length)
-    setFinished(true)
   }
-
-  if (review && cards.length === 0) {
-    return <main className="study-page page-container"><Link className="back-link" to="/">← Till kursöversikten</Link><section className="empty-study review-empty"><span className="empty-study-icon">✓</span><span className="eyebrow">REPETITION KLAR</span><h1>Allt i kapp.</h1><p>Inga kort väntar just nu. Kom tillbaka senare så du möter orden igen efter ett lagom mellanrum.</p><Link className="button button-primary" to="/">Till lärvägen <span aria-hidden="true">→</span></Link></section></main>
-  }
-
-  if (finished) {
-    const percentage = cards.length ? Math.round(correctCount / cards.length * 100) : 0
-    return <main className="study-page page-container"><Link className="back-link" to="/">← Till kursöversikten</Link><section className="study-result"><span className="result-icon">{percentage >= 80 ? '花' : '学'}</span><span className="eyebrow">{review ? 'DAGENS REPETITION' : 'LEKTION AVKLARAD'}</span><h1>{percentage >= 80 ? 'Snyggt jobbat.' : 'Bra träning.'}</h1><p className="study-result-score">{correctCount}<span> / {cards.length} rätt på första försöket</span></p><p className="result-copy">{percentage >= 80 ? 'Det du kunde kommer tillbaka senare med längre mellanrum. Fortsätt med nästa steg när du är redo.' : 'Det du missade hamnar i repetitionskön och kommer tillbaka snart. Att märka vad som är svårt är en del av lärandet.'}</p><div className="result-actions"><Link className="button button-primary" to="/">Fortsätt till kursen <span aria-hidden="true">→</span></Link>{!review && <Link className="button button-quiet" to="/review">Repetera nu</Link>}</div></section></main>
-  }
-
-  if (!current) return null
-
+  const empty = review
+    ? t('Allt i kapp!', 'All caught up!')
+    : focus === 'missed'
+      ? t('Inga misstag kvar!', 'No mistakes left!')
+      : focus === 'saved'
+        ? t('Spara kort med bokmärket först.', 'Bookmark some cards first.')
+        : focus === 'custom'
+          ? t('Lägg till egna ord först.', 'Add your own words first.')
+          : t('Inga kort hittades.', 'No cards found.')
+  const title = retry
+    ? t('Försök igen', 'Try again')
+    : (lesson?.title ?? (review ? t('Repetition', 'Review') : t('Snabbträning', 'Quick practice')))
+  const next = getNextLesson()
+  const due = Object.values(getLearnerProgress().cards)
+    .map((card) => card.dueAt)
+    .filter((time) => time > Date.now())
+    .sort((a, b) => a - b)[0]
   return (
-    <main className="study-page page-container">
-      <Link className="back-link" to="/">← Till kursöversikten</Link>
-      <section className="study-card">
-        <div className="study-topline"><span>{review ? 'SMART REPETITION' : lesson?.unit.toLocaleUpperCase()}</span><span>KORT {progressLabel}</span></div>
-        <div className="progress-track" role="progressbar" aria-label="Framsteg i lektionen" aria-valuemin={0} aria-valuemax={cards.length} aria-valuenow={index + 1} aria-valuetext={`Kort ${index + 1} av ${cards.length}`}><span style={{ width: `${((index + 1) / cards.length) * 100}%` }} /></div>
-        {!review && lesson && <div className="lesson-intro"><span className="eyebrow">{lesson.level} · {lesson.minutes} MIN</span><h1>{lesson.title}</h1><p>{lesson.summary}</p><div className="lesson-objective"><strong>MÅL</strong><span>{lesson.objective}</span></div></div>}
-        <div className="study-question">
-          <div className="study-question-meta"><span className="question-skill">{skillLabels[current.skill]}</span><span className="study-direction">{audioFocus ? 'Lyssna utan att titta och svara från minnet.' : current.prompt}</span></div>
-          <div className="study-front-row">{audioFocus ? <span className="audio-prompt">Lyssna noga.</span> : <h2 lang="ja">{current.front}</h2>}<button className="audio-button" disabled={!supportsSpeech} onClick={() => speakJapanese(current.front)} aria-label="Spela japanskt uttal igen" title="Spela japanskt uttal igen">◖))) <span>Spela igen</span></button></div>
-          <div className="listening-control"><button disabled={!supportsSpeech} className={audioFocus ? 'listening-toggle active' : 'listening-toggle'} onClick={() => setAudioFocus((value) => !value)}>{audioFocus ? 'Avsluta ljudfokus' : 'Öva med ljud först'} <span aria-hidden="true">{audioFocus ? '✓' : '♫'}</span></button><span>Syntetiskt japanskt tal · rösten beror på din enhet</span></div>
-          <div className="answer-mode" role="group" aria-label="Välj hur du vill svara"><button aria-keyshortcuts="Alt+2" title="Tangentbordsgenväg: Alt+2" disabled={checked} className={mode === 'choose' ? 'mode-button active' : 'mode-button'} onClick={() => setMode('choose')}>Välj svar <kbd>Alt+2</kbd></button><button aria-keyshortcuts="Alt+1" title="Tangentbordsgenväg: Alt+1" disabled={checked} className={mode === 'type' ? 'mode-button active' : 'mode-button'} onClick={() => setMode('type')}>Skriv själv <kbd>Alt+1</kbd></button><span className="answer-default-hint">Skriv själv är standard</span></div>
-          {mode === 'choose' ? <div className="answer-options">{options.map((option, optionIndex) => <button key={`${option}-${optionIndex}`} disabled={checked} className={`answer-option${answer === option ? ' answer-selected' : ''}${checked && option === current.answer ? ' answer-correct' : ''}${checked && answer === option && answer !== current.answer ? ' answer-wrong' : ''}`} onClick={() => setAnswer(option)} aria-pressed={answer === option}><span className="option-key">{String.fromCharCode(65 + optionIndex)}</span><span>{option}</span><span className="option-check">{answer === option ? '✓' : ''}</span></button>)}</div> : <label className="answer-input-label">Ditt svar<input ref={answerInputRef} autoComplete="off" lang={current.skill === 'vocabulary' || current.skill === 'grammar' || current.skill === 'verbs' ? 'sv' : 'ja-Latn'} value={answer} disabled={checked} onChange={(event) => setAnswer(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { if (checked) advance(); else checkAnswer() } }} placeholder="Skriv ditt svar här…" /></label>}
-          {checked && <div role="status" aria-live="polite" className={`answer-feedback ${isAcceptedAnswer(answer, current.answer, current.accepted) ? 'feedback-correct' : 'feedback-wrong'}`}><strong>{isAcceptedAnswer(answer, current.answer, current.accepted) ? 'Rätt.' : `Rätt svar: ${current.answer}.`}</strong><span>{current.explanation}</span></div>}
-          <div className="question-footer"><span>En kort minnesövning i taget.</span>{checked ? <button className="button button-primary" onClick={advance}>{index + 1 === cards.length ? 'Avsluta passet' : 'Nästa kort'} <span aria-hidden="true">→</span></button> : <button className="button button-primary" disabled={!answer.trim()} onClick={checkAnswer}>Kolla svar <span aria-hidden="true">→</span></button>}</div>
-        </div>
-      </section>
+    <main className="page-container study-page">
+      <Link className="back-link" to="/">
+        {t('← Hem', '← Home')}
+      </Link>
+      {!current ? (
+        <section className="empty-study">
+          <h1>{empty}</h1>
+          {review && due && (
+            <p>
+              {t('Nästa repetition', 'Next review')} · {new Date(due).toLocaleString()}
+            </p>
+          )}
+          <Link to={focus === 'custom' ? '/dictionary?tab=mine' : '/courses'} className="button button-primary">
+            {focus === 'custom' ? t('Mina ord', 'My words') : t('Kurser', 'Courses')}
+          </Link>
+        </section>
+      ) : done ? (
+        <section className="study-result">
+          <span className="result-icon">{missed.length ? '学' : '花'}</span>
+          <h1>{t('Passet är klart!', 'Session complete!')}</h1>
+          <p className="study-result-score">
+            {results.filter(Boolean).length} / {cards.length}
+          </p>
+          {missed.map((c) => (
+            <p key={c.id}>
+              {c.front} → <strong>{c.answer}</strong>
+            </p>
+          ))}
+          <div className="result-actions">
+            {missed.length > 0 && (
+              <button
+                className="button button-primary"
+                onClick={() => {
+                  setCards(shuffle(missed))
+                  setResults([])
+                  setIndex(0)
+                  setRetry(true)
+                  setDone(false)
+                }}
+              >
+                {t('Öva misstag', 'Retry mistakes')} ({missed.length})
+              </button>
+            )}
+            {getDueCount() > 0 && (
+              <Link className="button button-quiet" to="/review">
+                {t('Repetera', 'Review')}
+              </Link>
+            )}
+            <Link className="button button-quiet" to={'/learn/' + next.id}>
+              {t('Nästa', 'Next')} · {next.title}
+            </Link>
+          </div>
+        </section>
+      ) : (
+        <section className="study-card">
+          <div className="line">
+            <h1>{title}</h1>
+            <strong>
+              {index + 1} / {cards.length}
+            </strong>
+          </div>
+          <progress value={index + Number(results[index] !== undefined)} max={cards.length} aria-label={title} />
+          {lesson && !retry && (
+            <details className="guide">
+              <summary>{t('Lär dig först', 'Study first')}</summary>
+              <p>{lesson.summary}</p>
+              {rules && (
+                <div>
+                  <p>Ichidan · {rules.ichidanExample}</p>
+                  <p>
+                    {t('Undantag', 'Irregular verbs')} ·{' '}
+                    {rules.irregulars
+                      .map((entry) => entry.verb.split(' ')[0] + ' → ' + entry.result.split(' ')[0])
+                      .join(' · ')}
+                  </p>
+                  <strong>Godan</strong>
+                  {rules.godanRules.map((rule) => (
+                    <p key={rule.ending}>
+                      {rule.ending} → {rule.becomes} · {rule.example}
+                    </p>
+                  ))}
+                </div>
+              )}
+              {cards.map((c) => (
+                <p key={c.id}>
+                  {c.front} · <strong>{c.answer}</strong>
+                </p>
+              ))}
+            </details>
+          )}
+          <Question
+            {...mode}
+            key={current.id}
+            card={current}
+            pool={lesson?.cards ?? cards}
+            result={results[index]}
+            onCheck={grade}
+            onNext={advance}
+            last={index + 1 === cards.length}
+            listening={listening}
+            setListening={setListening}
+          />
+        </section>
+      )}
     </main>
   )
 }
